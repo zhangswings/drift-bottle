@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2026-12-30
+
+### Added
+- **Modern PHP 8.4 Edition (`php84/`)**: strict types, PSR-4 autoloading, enums (`DbDriver`, `ReadMode`, `DedupMode`), `readonly` value objects (`Bottle`, `DedupWindow`), PHP 8.4 asymmetric visibility (`public private(set)`), property hooks (`Config`, `BinMeta`), `PDO::connect()` (`Pdo\Sqlite`/`Pdo\Mysql`), `Random\Engine\Xoshiro256StarStar`, `SCRIPT LOAD` + `EVALSHA` Redis client, OPcache Tracing JIT + `preload.php`, Docker Compose (PHP 8.4 + Nginx + MySQL 8.0), and upgraded 256-shard fixed-slot sparse hash table `FileDedupStore` (max 256 files total, +30.0% QPS at 4 workers over classic per-user files).
+- **Extreme Go Edition (`go/`)**: zero-GC lock-free chunked immutable arena (`atomic.Pointer[Snapshot]`, out-of-order `send_time` sorting, cold-chunk LRU fallback), zero-alloc stack `xorshift64*` sampler, cache-line-padded 256-shard `MemoryStore`, Redis Lua CAS store, zero-Redis single-DB CAS store, zero-alloc HTTP renderer (`sync.Pool` `*[]byte`), comprehensive `-race` tests & microbenchmarks, and multi-stage Dockerfile/Docker Compose.
+- Expanded `Makefile` (`lint-php84`, `test-php84`, `serve-php84`, `verify-php84`, `bench-php84`, `test-go`, `build-go`) and GitHub Actions CI (`php5-classic` 5.6/7.4/8.4, `php84-modern` 8.4, `go-extreme` 1.24 with real 1M-row dual-node verify & HTTP benchmarks).
+
 ## [1.0.0] - 2026-12-30
 
 ### Added

@@ -1,0 +1,52 @@
+version: "3.8"
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: drift
+      MYSQL_DATABASE: drift
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --innodb-flush-log-at-trx-commit=2
+    volumes:
+      - ../../migrations/schema_mysql.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pdrift"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --save "" --appendonly no
+
+  app1:
+    build:
+      context: ../..
+      dockerfile: go/deploy/Dockerfile
+    command:
+      - --addr=:8080
+      - --db-driver=mysql
+      - --db-dsn=root:drift@tcp(mysql:3306)/drift?parseTime=false
+      - --dedup-mode=redis
+      - --redis-addr=redis:6379
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  app2:
+    build:
+      context: ../..
+      dockerfile: go/deploy/Dockerfile
+    command:
+      - --addr=:8080
+      - --db-driver=mysql
+      - --db-dsn=root:drift@tcp(mysql:3306)/drift?parseTime=false
+      - --dedup-mode=redis
+      - --redis-addr=redis:6379
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started

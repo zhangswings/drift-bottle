@@ -1,0 +1,13 @@
+FROM php:8.4-fpm
+
+RUN docker-php-ext-install pdo_mysql mbstring \
+    && docker-php-ext-enable opcache
+
+WORKDIR /var/www/drift-bottle
+COPY . /var/www/drift-bottle
+COPY php84/deploy/php-fpm.conf /usr/local/etc/php-fpm.conf
+
+RUN mkdir -p /dev/shm/driftbottle && chown -R www-data:www-data /dev/shm/driftbottle
+
+EXPOSE 9000
+CMD ["php-fpm", "-F", "-y", "/usr/local/etc/php-fpm.conf"]

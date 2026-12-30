@@ -1,0 +1,16 @@
+{
+  "name": "zhangswings/drift-bottle-php84",
+  "description": "Modern PHP 8.4 edition of Drift Bottle (zero Composer deps, zero extra extensions, OPcache JIT + Preload)",
+  "type": "project",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.4",
+    "ext-pdo": "*",
+    "ext-mbstring": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "DriftBottle\\": "src/"
+    }
+  }
+}

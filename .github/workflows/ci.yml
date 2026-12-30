@@ -7,8 +7,8 @@ on:
     branches: [ main ]
 
 jobs:
-  test:
-    name: PHP ${{ matrix.php }}
+  php5-classic:
+    name: Classic PHP ${{ matrix.php }}
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -34,3 +34,120 @@ jobs:
 
       - name: Run unit tests
         run: make test PHP=php
+
+  php84-modern:
+    name: Modern PHP 8.4
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, pdo_mysql, mbstring, pcntl, opcache
+          coverage: none
+
+      - name: Show PHP version
+        run: php -v
+
+      - name: Lint php84
+        run: make lint-php84 PHP=php
+
+      - name: Run php84 unit tests
+        run: make test-php84 PHP=php
+
+  go-extreme:
+    name: Extreme Go 1.24 (1M Verify & Bench)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go 1.24
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+
+      - name: Show runner specs
+        run: |
+          go version
+          echo "nproc=$(nproc)"
+          free -h
+
+      - name: Tidy, vet, and race-enabled unit tests
+        run: |
+          cd go
+          go mod tidy
+          go vet ./...
+          go test -race -v ./...
+
+      - name: Run zero-alloc microbenchmarks
+        run: |
+          cd go
+          go test -run=^$ -bench=. -benchmem -benchtime=2s ./internal/sampler ./internal/handler
+
+      - name: Build server and bench binaries
+        run: |
+          cd go
+          go build -o bin/server ./cmd/server
+          go build -o bin/bench ./cmd/bench
+
+      - name: 1M-row dual-node verification & 4-core HTTP benchmarks
+        run: |
+          set -e
+          DB_PATH="/tmp/drift_go_ci.db"
+          rm -f "${DB_PATH}"*
+
+          echo "=== [1] Start Go Node 1 & Node 2 (zero-Redis single DB mode) ==="
+          GOMAXPROCS=4 GOMEMLIMIT=3500MiB ./go/bin/server \
+            --addr=:18081 --db-driver=sqlite --db-dsn="$DB_PATH" --dedup-mode=db --sync-interval=150ms \
+            > /tmp/go_n1.log 2>&1 &
+          N1_PID=$!
+          GOMAXPROCS=4 GOMEMLIMIT=3500MiB ./go/bin/server \
+            --addr=:18082 --db-driver=sqlite --db-dsn="$DB_PATH" --dedup-mode=db --sync-interval=150ms \
+            > /tmp/go_n2.log 2>&1 &
+          N2_PID=$!
+          cleanup() { kill "$N1_PID" "$N2_PID" "$M_PID" 2>/dev/null || true; }
+          trap cleanup EXIT
+
+          sleep 1
+          echo "=== [2] Seed 1,000,000 bottles ==="
+          curl -sf -X POST "http://127.0.0.1:18081/api/bottles/mock?count=1000000&users=10000"
+          echo ""
+
+          for i in $(seq 1 40); do
+            CNT=$(curl -sf http://127.0.0.1:18082/stats | python3 -c "import sys,json; print(json.load(sys.stdin)['totalLoaded'])")
+            if [ "$CNT" = "1000000" ]; then break; fi
+            sleep 0.25
+          done
+
+          echo "=== [3] Dual-node distributed verification (1M rows, zero Redis) ==="
+          ./go/bin/bench --mode=verify --targets=http://127.0.0.1:18081,http://127.0.0.1:18082 \
+            --verify-users=10 --verify-rounds=60 --dist-samples=20000
+
+          echo "=== [4] Go zero-Redis single-DB benchmark (16 conc, 5s) ==="
+          ./go/bin/bench --mode=bench --targets=http://127.0.0.1:18081 \
+            --concurrency=16 --duration=5s --users=10000
+
+          kill "$N1_PID" "$N2_PID" 2>/dev/null || true
+          wait "$N1_PID" "$N2_PID" 2>/dev/null || true
+          N1_PID=""
+          N2_PID=""
+
+          echo "=== [5] Go Champion memory mode benchmark (64 conc, 8s, 1M rows) ==="
+          GOMAXPROCS=4 GOMEMLIMIT=3500MiB ./go/bin/server \
+            --addr=:18083 --db-driver=sqlite --db-dsn="$DB_PATH" --dedup-mode=memory --sync-interval=150ms \
+            > /tmp/go_mem.log 2>&1 &
+          M_PID=$!
+          for i in $(seq 1 40); do
+            CNT=$(curl -sf http://127.0.0.1:18083/stats 2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin)['totalLoaded'])" 2>/dev/null || echo "0")
+            if [ "$CNT" -ge "1000000" ]; then break; fi
+            sleep 0.25
+          done
+          ./go/bin/bench --mode=bench --targets=http://127.0.0.1:18083 \
+            --concurrency=64 --duration=8s --users=10000
+          echo "=== Go server RSS ==="
+          ps -o pid,rss,vsz,comm -p "$M_PID"

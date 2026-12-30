@@ -1,4 +1,5 @@
 PHP ?= php
+GO ?= go
 PORT ?= 18081
 COUNT ?= 1000000
 USERS ?= 10000
@@ -8,17 +9,24 @@ CACHE_DIR ?= $(PWD)/data/node1
 DEDUP_MODE ?= db
 READ_MODE ?= binfile
 
-.PHONY: help lint test serve seed verify bench clean
+.PHONY: help lint test serve seed verify bench clean lint-php84 test-php84 serve-php84 verify-php84 bench-php84 test-go build-go
 
 help:
-	@echo "Drift Bottle (PHP 5.3-8.4) Makefile targets:"
-	@echo "  make lint      - Syntax check (php -l) & static PHP 5.3 compatibility check"
-	@echo "  make test      - Run unit test suite"
-	@echo "  make serve     - Start local PHP server (4 workers, SQLite WAL, zero Redis)"
-	@echo "  make seed      - Seed COUNT bottles (default: 1000000)"
-	@echo "  make verify    - Verify invariants, concurrency burst, and recency distribution"
-	@echo "  make bench     - Run HTTP multi-process benchmark"
-	@echo "  make clean     - Remove local data/ directory"
+	@echo "Drift Bottle (PHP 5 / PHP 8.4 / Go) Makefile targets:"
+	@echo "  make lint         - PHP 5.3-8.4 classic syntax & compatibility check"
+	@echo "  make test         - PHP 5.3-8.4 classic unit tests"
+	@echo "  make serve        - Start classic PHP server (4 workers)"
+	@echo "  make seed         - Seed COUNT bottles (default: 1000000)"
+	@echo "  make verify       - Verify classic edition invariants & distribution"
+	@echo "  make bench        - Run classic HTTP multi-process benchmark"
+	@echo "  make lint-php84   - Lint modern PHP 8.4 edition (php84/)"
+	@echo "  make test-php84   - Run modern PHP 8.4 unit tests"
+	@echo "  make serve-php84  - Start modern PHP 8.4 server (4 workers)"
+	@echo "  make verify-php84 - Verify modern PHP 8.4 invariants & distribution"
+	@echo "  make bench-php84  - Run modern PHP 8.4 HTTP benchmark"
+	@echo "  make test-go      - Run Go vet + -race unit tests (go/)"
+	@echo "  make build-go     - Build Go server & bench binaries (go/bin/)"
+	@echo "  make clean        - Remove local data/ directory"
 
 lint:
 	@set -e; \
@@ -53,6 +61,33 @@ verify:
 
 bench:
 	$(PHP) tools/verify_and_bench.php --mode=bench --targets=$(TARGETS) --workers=16 --duration=10 --users=$(USERS)
+
+lint-php84:
+	@set -e; \
+	for f in $$(find php84 -name '*.php' | sort); do \
+		$(PHP) -l "$$f"; \
+	done
+
+test-php84:
+	$(PHP) php84/tools/verify_and_bench.php --mode=unit
+
+serve-php84:
+	mkdir -p $(CACHE_DIR)
+	DB_DRIVER=sqlite DB_DSN=$(DB_DSN) READ_MODE=$(READ_MODE) DEDUP_MODE=$(DEDUP_MODE) \
+		CACHE_DIR=$(CACHE_DIR) SYNC_INTERVAL_MS=200 PHP_CLI_SERVER_WORKERS=4 \
+		$(PHP) -S 127.0.0.1:$(PORT) -t php84/public php84/public/index.php
+
+verify-php84:
+	$(PHP) php84/tools/verify_and_bench.php --mode=verify --targets=$(TARGETS) --verify-users=10 --verify-rounds=60 --dist-samples=20000
+
+bench-php84:
+	$(PHP) php84/tools/verify_and_bench.php --mode=bench --targets=$(TARGETS) --workers=16 --duration=10 --users=$(USERS)
+
+test-go:
+	cd go && $(GO) mod tidy && $(GO) vet ./... && $(GO) test -race -v ./...
+
+build-go:
+	cd go && $(GO) build -o bin/server ./cmd/server && $(GO) build -o bin/bench ./cmd/bench
 
 clean:
 	rm -rf data
