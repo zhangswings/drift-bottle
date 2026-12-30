@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [1.0.0] - 2026-12-30
+
+### Added
+- Complete PHP 5.3–8.4 compatible, zero-extension Drift Bottle solution backed by a single SQL database (SQLite WAL / MySQL).
+- `BinStore`: fixed 384-byte local binary cache (`1M rows = 366.21 MiB`), atomic `rename()` metadata swap, non-blocking `flock` incremental sync, and transparent DB fallback for >370-byte UTF-8 payloads.
+- `Sampler`: $O(1)$ 4-tier recency-biased sampler with intra-tier `max(mt_rand, mt_rand)` order statistic and deterministic newest-to-oldest fallback for skewed datasets.
+- `DedupWindow` (86-byte rolling 2-batch window) and 3 swappable backends: `db` (zero-Redis single-DB CAS), `file` (256-shard `flock` for sticky routing), and `redis` (pure PHP 5 TCP RESP client + Lua CAS).
+- Optional decoupled CLI background sync daemon (`bin/sync_daemon.php`).
+- Automatic fresh-database schema initialization (`ensureSchema`) and PHP 5.3-safe `sendStatus()` helper.
+- Comprehensive multi-process verification & benchmarking tool (`tools/verify_and_bench.php`) including pure-PHP FastCGI client.
+- Flagship bilingual documentation (`README.md`, `README.en.md`), deep-dive guides (`docs/PROBLEM.md`, `docs/ARCHITECTURE.md`, `docs/BENCHMARK.md`), SVG banner & benchmark chart.
+- Production deployment suite (`deploy/nginx-sticky.conf`, `deploy/nginx-stateless.conf`, `deploy/php-fpm.conf`, `deploy/Dockerfile.php56`, `deploy/docker-compose.yml`), `Makefile`, and GitHub Actions CI matrix across PHP 5.6 / 7.4 / 8.4.

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" viewBox="0 0 1000 430" role="img" aria-label="1M Bottles PHP-FPM Benchmark Comparison">
+  <defs>
+    <linearGradient id="barBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="barTeal" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <linearGradient id="barPurple" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1000" height="430" rx="14" fill="#0f172a"/>
+  <rect x="1" y="1" width="998" height="428" rx="13" fill="none" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="44" y="48" font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', sans-serif" font-size="22" font-weight="700" fill="#f8fafc">
+    100 万条漂流瓶 · PHP-FPM FastCGI 吞吐量实测对比 (QPS)
+  </text>
+  <text x="44" y="74" font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', sans-serif" font-size="13" fill="#94a3b8">
+    越大越好 · 每组压测 8 秒，0 错误，16-worker 总 RSS 141 MB
+  </text>
+
+  <!-- Vertical grid lines (chart area x: 300..880 => width 580 represents 10,000 QPS) -->
+  <g stroke="#1e293b" stroke-width="1">
+    <line x1="300" y1="98" x2="300" y2="352"/>
+    <line x1="416" y1="98" x2="416" y2="352"/>
+    <line x1="532" y1="98" x2="532" y2="352"/>
+    <line x1="648" y1="98" x2="648" y2="352"/>
+    <line x1="764" y1="98" x2="764" y2="352"/>
+    <line x1="880" y1="98" x2="880" y2="352"/>
+  </g>
+  <g font-family="system-ui, -apple-system, monospace" font-size="11" fill="#64748b" text-anchor="middle">
+    <text x="300" y="370">0</text>
+    <text x="416" y="370">2,000</text>
+    <text x="532" y="370">4,000</text>
+    <text x="648" y="370">6,000</text>
+    <text x="764" y="370">8,000</text>
+    <text x="880" y="370">10,000</text>
+  </g>
+
+  <!-- Bars (580px = 10000 QPS => 0.058 px per QPS) -->
+  <!-- Row 1: Requirement baseline 200 QPS => 11.6px -->
+  <text x="284" y="128" font-family="system-ui, -apple-system, 'PingFang SC', sans-serif" font-size="13" fill="#fca5a5" text-anchor="end">题目底线要求</text>
+  <rect x="300" y="111" width="12" height="24" rx="4" fill="#ef4444"/>
+  <text x="322" y="128" font-family="system-ui, -apple-system, monospace" font-size="13" font-weight="700" fill="#fca5a5">200 QPS (≤ 50ms)</text>
+
+  <!-- Row 2: binfile + file (4w) 3,785 => 219.5px -->
+  <text x="284" y="170" font-family="system-ui, -apple-system, 'PingFang SC', sans-serif" font-size="13" fill="#e2e8f0" text-anchor="end">binfile + file (4 workers)</text>
+  <rect x="300" y="153" width="220" height="24" rx="4" fill="url(#barBlue)"/>
+  <text x="530" y="170" font-family="system-ui, -apple-system, monospace" font-size="13" font-weight="600" fill="#e0f2fe">3,785 QPS · P50 0.46ms</text>
+
+  <!-- Row 3: binfile + db (4w) 5,807 => 336.8px -->
+  <text x="284" y="212" font-family="system-ui, -apple-system, 'PingFang SC', sans-serif" font-size="13" fill="#e2e8f0" text-anchor="end">binfile + db 零 Redis (4w)</text>
+  <rect x="300" y="195" width="337" height="24" rx="4" fill="url(#barTeal)"/>
+  <text x="647" y="212" font-family="system-ui, -apple-system, monospace" font-size="13" font-weight="600" fill="#ccfbf1">5,807 QPS · P50 0.17ms</text>
+
+  <!-- Row 4: binfile + file (16w) 6,211 => 360.2px -->
+  <text x="284" y="254" font-family="system-ui, -apple-system, 'PingFang SC', sans-serif" font-size="13" fill="#e2e8f0" text-anchor="end">binfile + file (16 workers)</text>
+  <rect x="300" y="237" width="360" height="24" rx="4" fill="url(#barBlue)"/>
+  <text x="670" y="254" font-family="system-ui, -apple-system, monospace" font-size="13" font-weight="600" fill="#e0f2fe">6,211 QPS · P50 0.42ms</text>
+
+  <!-- Row 5: db + file (16w) 6,563 => 380.6px -->
+  <text x="284" y="296" font-family="system-ui, -apple-system, 'PingFang SC', sans-serif" font-size="13" fill="#e2e8f0" text-anchor="end">db + file 对照组 (16w)</text>
+  <rect x="300" y="279" width="381" height="24" rx="4" fill="url(#barPurple)"/>
+  <text x="691" y="296" font-family="system-ui, -apple-system, monospace" font-size="13" font-weight="600" fill="#e0e7ff">6,563 QPS · P50 0.33ms</text>
+
+  <!-- Row 6: binfile + db (16w) 9,129 => 529.5px -->
+  <text x="284" y="338" font-family="system-ui, -apple-system, 'PingFang SC', sans-serif" font-size="13" font-weight="700" fill="#5eead4" text-anchor="end">binfile + db 零 Redis (16w)</text>
+  <rect x="300" y="321" width="529" height="24" rx="4" fill="url(#barTeal)"/>
+  <text x="839" y="338" font-family="system-ui, -apple-system, monospace" font-size="13" font-weight="700" fill="#5eead4">9,129 QPS (45.6×)</text>
+
+  <!-- Footer -->
+  <line x1="44" y1="388" x2="956" y2="388" stroke="#1e293b" stroke-width="1"/>
+  <text x="44" y="408" font-family="system-ui, -apple-system, 'PingFang SC', sans-serif" font-size="11.5" fill="#64748b">
+    实测环境：macOS 26.4.1 (10C/16G) · 1,000,000 rows in single SQLite WAL DB (86MB) + 366.21 MiB BinStore · PHP-FPM 8.4.4 (OPcache on) · 延迟列为服务端 X-Server-Time-Ms P50
+  </text>
+</svg>

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Drift Bottle PHP 5 High-Concurrency Banner">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="50%" stop-color="#0f2942"/>
+      <stop offset="100%" stop-color="#0b3d59"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="320" rx="18" fill="url(#bg)"/>
+
+  <!-- Subtle ocean grid & glow -->
+  <circle cx="990" cy="140" r="170" fill="#38bdf8" opacity="0.08"/>
+  <circle cx="1050" cy="210" r="110" fill="#2dd4bf" opacity="0.07"/>
+  <path d="M0 250 Q150 220 300 250 T600 250 T900 250 T1200 250 L1200 320 L0 320 Z" fill="#0ea5e9" opacity="0.08"/>
+  <path d="M0 272 Q180 248 360 272 T720 272 T1080 272 L1200 272 L1200 320 L0 320 Z" fill="#2dd4bf" opacity="0.07"/>
+
+  <!-- Minimalist drift bottle icon on right -->
+  <g transform="translate(950, 56) rotate(18 65 95)">
+    <rect x="49" y="10" width="32" height="16" rx="4" fill="#fbbf24" opacity="0.88"/>
+    <rect x="46" y="24" width="38" height="24" rx="6" fill="url(#glass)" stroke="#7dd3fc" stroke-width="2.5"/>
+    <path d="M46 48 Q20 68 20 100 L20 162 Q20 184 44 184 L86 184 Q110 184 110 162 L110 100 Q110 68 84 48 Z" fill="url(#glass)" stroke="#7dd3fc" stroke-width="2.5"/>
+    <!-- Rolled scroll inside -->
+    <rect x="46" y="96" width="38" height="60" rx="8" fill="#fef3c7" opacity="0.85" transform="rotate(-14 65 126)"/>
+    <line x1="53" y1="112" x2="77" y2="106" stroke="#b45309" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="56" y1="125" x2="80" y2="119" stroke="#b45309" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="59" y1="138" x2="74" y2="134" stroke="#b45309" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- Specular highlight -->
+    <path d="M34 94 L34 150" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+  </g>
+
+  <!-- Accent bar -->
+  <rect x="64" y="64" width="68" height="5" rx="2.5" fill="url(#accent)"/>
+
+  <!-- Title & Subtitle -->
+  <text x="64" y="132" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="52" font-weight="800" fill="#f8fafc" letter-spacing="-0.5">
+    Drift Bottle · 漂流瓶
+  </text>
+  <text x="64" y="176" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="400" fill="#cbd5e1">
+    百万级数据 · 单数据库 · 多机分布式高并发系统设计全解与零扩展 PHP 5 实战
+  </text>
+
+  <!-- Highlight pills -->
+  <g transform="translate(64, 212)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, monospace" font-size="14" font-weight="600">
+    <rect x="0" y="0" width="160" height="36" rx="18" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="80" y="23" text-anchor="middle" fill="#e0f2fe">1,000,000 Bottles</text>
+
+    <rect x="174" y="0" width="122" height="36" rx="18" fill="#1e293b" stroke="#2dd4bf" stroke-width="1.2"/>
+    <text x="235" y="23" text-anchor="middle" fill="#ccfbf1">9,129 QPS</text>
+
+    <rect x="310" y="0" width="126" height="36" rx="18" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="373" y="23" text-anchor="middle" fill="#e0f2fe">0.17ms P50</text>
+
+    <rect x="450" y="0" width="154" height="36" rx="18" fill="#1e293b" stroke="#a78bfa" stroke-width="1.2"/>
+    <text x="527" y="23" text-anchor="middle" fill="#ede9fe">Zero Extensions</text>
+
+    <rect x="618" y="0" width="138" height="36" rx="18" fill="#1e293b" stroke="#fbbf24" stroke-width="1.2"/>
+    <text x="687" y="23" text-anchor="middle" fill="#fef3c7">PHP 5.3 – 8.4</text>
+  </g>
+</svg>

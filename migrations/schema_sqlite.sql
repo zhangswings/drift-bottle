@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS bottle (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sender_id INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    send_time INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_recent (
+    user_id INTEGER PRIMARY KEY,
+    ver INTEGER NOT NULL,
+    data BLOB NOT NULL
+);

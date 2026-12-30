@@ -1,0 +1,71 @@
+version: "3.8"
+
+# Real PHP 5.6 two-node distributed cluster backed by a SINGLE MySQL 5.7 database.
+# Usage:
+#   cd deploy && docker compose up --build
+#   curl -X POST "http://127.0.0.1:8080/api/bottles/mock?count=1000000&users=10000"
+#   curl "http://127.0.0.1:8080/bottles?userId=42"
+
+services:
+  mysql:
+    image: mysql:5.7
+    environment:
+      MYSQL_ROOT_PASSWORD: drift
+      MYSQL_DATABASE: drift
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --innodb-flush-log-at-trx-commit=2
+    volumes:
+      - ../migrations/schema_mysql.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pdrift"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  app1:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.php56
+    environment:
+      DB_DRIVER: mysql
+      DB_DSN: "mysql:host=mysql;port=3306;dbname=drift;charset=utf8mb4"
+      DB_USER: root
+      DB_PASS: drift
+      DB_PERSISTENT: "1"
+      READ_MODE: binfile
+      DEDUP_MODE: db
+      CACHE_DIR: /dev/shm/driftbottle
+      SYNC_INTERVAL_MS: "200"
+    shm_size: "512m"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  app2:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.php56
+    environment:
+      DB_DRIVER: mysql
+      DB_DSN: "mysql:host=mysql;port=3306;dbname=drift;charset=utf8mb4"
+      DB_USER: root
+      DB_PASS: drift
+      DB_PERSISTENT: "1"
+      READ_MODE: binfile
+      DEDUP_MODE: db
+      CACHE_DIR: /dev/shm/driftbottle
+      SYNC_INTERVAL_MS: "200"
+    shm_size: "512m"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.25-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ..:/var/www/drift-bottle:ro
+      - ./nginx-stateless.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app1
+      - app2
