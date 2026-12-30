@@ -100,35 +100,53 @@ jobs:
           set -e
           DB_PATH="/tmp/drift_go_ci.db"
           rm -f "${DB_PATH}"*
+          N1_PID=""
+          N2_PID=""
+          M_PID=""
+          cleanup() {
+            rc=$?
+            if [ "$rc" -ne 0 ]; then
+              echo "=== FAILURE LOGS ==="
+              [ -f /tmp/go_n1.log ] && echo "--- go_n1.log ---" && tail -n 30 /tmp/go_n1.log
+              [ -f /tmp/go_n2.log ] && echo "--- go_n2.log ---" && tail -n 30 /tmp/go_n2.log
+              [ -f /tmp/go_mem.log ] && echo "--- go_mem.log ---" && tail -n 30 /tmp/go_mem.log
+            fi
+            [ -n "$N1_PID" ] && kill "$N1_PID" 2>/dev/null || true
+            [ -n "$N2_PID" ] && kill "$N2_PID" 2>/dev/null || true
+            [ -n "$M_PID" ] && kill "$M_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
 
-          echo "=== [1] Start Go Node 1 & Node 2 (zero-Redis single DB mode) ==="
+          echo "=== [1] Start Go Node 1 (zero-Redis single DB mode) ==="
           GOMAXPROCS=4 GOMEMLIMIT=3500MiB ./go/bin/server \
             --addr=:18081 --db-driver=sqlite --db-dsn="$DB_PATH" --dedup-mode=db --sync-interval=150ms \
             > /tmp/go_n1.log 2>&1 &
           N1_PID=$!
-          GOMAXPROCS=4 GOMEMLIMIT=3500MiB ./go/bin/server \
-            --addr=:18082 --db-driver=sqlite --db-dsn="$DB_PATH" --dedup-mode=db --sync-interval=150ms \
-            > /tmp/go_n2.log 2>&1 &
-          N2_PID=$!
-          cleanup() { kill "$N1_PID" "$N2_PID" "$M_PID" 2>/dev/null || true; }
-          trap cleanup EXIT
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:18081/stats >/dev/null 2>&1; then break; fi
+            sleep 0.25
+          done
 
-          sleep 1
           echo "=== [2] Seed 1,000,000 bottles ==="
           curl -sf -X POST "http://127.0.0.1:18081/api/bottles/mock?count=1000000&users=10000"
           echo ""
 
-          for i in $(seq 1 40); do
-            CNT=$(curl -sf http://127.0.0.1:18082/stats | python3 -c "import sys,json; print(json.load(sys.stdin)['totalLoaded'])")
+          echo "=== [3] Start Go Node 2 sharing single DB & wait cold sync ==="
+          GOMAXPROCS=4 GOMEMLIMIT=3500MiB ./go/bin/server \
+            --addr=:18082 --db-driver=sqlite --db-dsn="$DB_PATH" --dedup-mode=db --sync-interval=150ms \
+            > /tmp/go_n2.log 2>&1 &
+          N2_PID=$!
+          for i in $(seq 1 60); do
+            CNT=$(curl -sf http://127.0.0.1:18082/stats 2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin)['totalLoaded'])" 2>/dev/null || echo "0")
             if [ "$CNT" = "1000000" ]; then break; fi
             sleep 0.25
           done
 
-          echo "=== [3] Dual-node distributed verification (1M rows, zero Redis) ==="
+          echo "=== [4] Dual-node distributed verification (1M rows, zero Redis) ==="
           ./go/bin/bench --mode=verify --targets=http://127.0.0.1:18081,http://127.0.0.1:18082 \
             --verify-users=10 --verify-rounds=60 --dist-samples=20000
 
-          echo "=== [4] Go zero-Redis single-DB benchmark (16 conc, 5s) ==="
+          echo "=== [5] Go zero-Redis single-DB benchmark (16 conc, 5s) ==="
           ./go/bin/bench --mode=bench --targets=http://127.0.0.1:18081 \
             --concurrency=16 --duration=5s --users=10000
 
@@ -137,12 +155,12 @@ jobs:
           N1_PID=""
           N2_PID=""
 
-          echo "=== [5] Go Champion memory mode benchmark (64 conc, 8s, 1M rows) ==="
+          echo "=== [6] Go Champion memory mode benchmark (64 conc, 8s, 1M rows) ==="
           GOMAXPROCS=4 GOMEMLIMIT=3500MiB ./go/bin/server \
             --addr=:18083 --db-driver=sqlite --db-dsn="$DB_PATH" --dedup-mode=memory --sync-interval=150ms \
             > /tmp/go_mem.log 2>&1 &
           M_PID=$!
-          for i in $(seq 1 40); do
+          for i in $(seq 1 60); do
             CNT=$(curl -sf http://127.0.0.1:18083/stats 2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin)['totalLoaded'])" 2>/dev/null || echo "0")
             if [ "$CNT" -ge "1000000" ]; then break; fi
             sleep 0.25

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	_ "github.com/mattn/go-sqlite3"
 
@@ -69,14 +70,25 @@ func OpenSQLite(path string) (*SQLiteRepo, error) {
 
 func (r *SQLiteRepo) applyPragmas() error {
 	pragmas := []string{
+		"PRAGMA busy_timeout=10000;",
 		"PRAGMA journal_mode=WAL;",
 		"PRAGMA synchronous=NORMAL;",
-		"PRAGMA busy_timeout=10000;",
 		"PRAGMA cache_size=-65536;",
 		"PRAGMA temp_store=MEMORY;",
 	}
 	for _, p := range pragmas {
-		if _, err := r.writeDB.Exec(p); err != nil {
+		var err error
+		for attempt := 0; attempt < 20; attempt++ {
+			if _, err = r.writeDB.Exec(p); err == nil {
+				break
+			}
+			msg := strings.ToLower(err.Error())
+			if !strings.Contains(msg, "locked") && !strings.Contains(msg, "busy") {
+				return fmt.Errorf("exec %s: %w", p, err)
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		if err != nil {
 			return fmt.Errorf("exec %s: %w", p, err)
 		}
 	}
