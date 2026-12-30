@@ -5,26 +5,25 @@
 <p align="center">
   <a href="https://github.com/zhangswings/drift-bottle/actions/workflows/ci.yml"><img src="https://github.com/zhangswings/drift-bottle/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/PHP-5.3%20--%208.4-777bb4?logo=php&logoColor=white" alt="PHP 5.3 - 8.4" />
-  <img src="https://img.shields.io/badge/Extensions-Zero%20Required-10b981" alt="Zero Extensions" />
+  <img src="https://img.shields.io/badge/PHP%208.4-JIT%20%2B%20Preload-8b5cf6?logo=php&logoColor=white" alt="PHP 8.4 JIT" />
+  <img src="https://img.shields.io/badge/Go-1.24%20%7C%2058%2C339%20QPS-00add8?logo=go&logoColor=white" alt="Go 1.24" />
   <img src="https://img.shields.io/badge/Dataset-1M%20Rows%20Verified-0ea5e9" alt="1M Rows Verified" />
   <img src="https://img.shields.io/badge/License-MIT-f59e0b" alt="MIT License" />
 </p>
 
 <p align="center">
-  <a href="./README.md">简体中文</a> · <strong>English</strong> · <a href="./docs/PROBLEM.md">Problem Statement</a> · <a href="./docs/ARCHITECTURE.md">Architecture & Proofs</a> · <a href="./docs/BENCHMARK.md">Benchmarks</a>
+  <a href="./README.md">简体中文</a> · <strong>English</strong> · <a href="./php84/README.md">PHP 8.4 Edition</a> · <a href="./go/README.md">Go 1.24 Edition</a> · <a href="./docs/PROBLEM.md">Problem</a> · <a href="./docs/ARCHITECTURE.md">Architecture</a> · <a href="./docs/BENCHMARK.md">Benchmarks</a>
 </p>
 
 ---
 
-**Drift Bottle** is a complete system design solution and zero-extension **PHP 5.3–8.4** implementation for a classic high-concurrency backend challenge:
+**Drift Bottle** showcases **three complete, wire-compatible implementations** of a classic high-concurrency system design challenge (1,000,000+ bottles, **single database**, multi-server distributed, 10 recency-biased random bottles per request, no self-authored bottles, no duplicates across 3 consecutive views, ≤ 50 ms, ≥ 200 QPS on 4C/4G):
 
-* **1,000,000+ drift bottles** stored in **a single database** (no sharding, no read replicas)
-* Multi-server **distributed deployment**
-* Each request returns **10 random bottles** from other users (`userId=xxx` via URL, no login/cookies)
-* **Newer bottles** must have a strictly **higher probability** of being drawn
-* **No duplicates** across any **3 consecutive views** per user
-* **≤ 50 ms** server time, **≥ 200 QPS** on a 4-core / 4 GB VM — *highest throughput wins*
-* Real-world twist: **PHP 5 only, zero extra extensions allowed**
+| Edition | Path | Key Engineering | 1M Peak QPS | Server P50 | vs 200 QPS |
+| :--- | :--- | :--- | ---: | ---: | ---: |
+| **Classic PHP 5.3–8.4** | `/` | Zero extensions, 384B `BinStore`, 86B `DedupWindow` | **9,128.9** | `0.26ms` | **45.6×** |
+| **Modern PHP 8.4** | [`php84/`](./php84/README.md) | `PDO::connect`, property hooks, asymmetric visibility, `Xoshiro256**`, 256-shard hash table, JIT+Preload | **7,748.8** (`file` 4w **+30%**) | `0.25ms` | **38.7×** |
+| **Extreme Go 1.24** | [`go/`](./go/README.md) | Zero-GC chunked arena, `atomic.Pointer`, cache-line padded shards, `493.9 ns / 0 allocs` sampler | **`58,339.4`** (`db` 10,700) | **`3µs`** | **`291.7×`** |
 
 ---
 

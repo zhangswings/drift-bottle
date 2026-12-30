@@ -44,4 +44,25 @@ curl -s -X POST "http://127.0.0.1:18081/api/bottles/mock?count=1000000&users=100
 ./bin/bench --mode=bench --targets=http://127.0.0.1:18081 --concurrency=64 --duration=8s --users=10000
 ```
 
-> 100 万条数据实测 QPS、延迟与微基准结果将在 GitHub Actions `go-extreme` 任务完成后回填至本文件与主 [BENCHMARK.md](../docs/BENCHMARK.md)。
+## 100 万条数据实测成绩（GitHub Actions 4C AMD EPYC 7763，`GOMAXPROCS=4`）
+
+### 微基准 (`go test -bench=. -benchmem`)
+
+| 基准 | 耗时 | 内存分配 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `BenchmarkSample1M-4` | **`493.9 ns/op`** | **`0 B/op`, `0 allocs/op`** | 100 万条数据单次抽取 10 个（排己 + 20 ID 去重） |
+| `BenchmarkHandlerBottlesMemory-4` | **`6,393 ns/op`** | `3,328 B/op`, `17 allocs/op` | 完整 HTTP Handler 渲染（含 `httptest.ResponseRecorder`） |
+
+### 端到端 HTTP 压测（1,000,000 条真实数据，0 错误）
+
+| 模式 | 并发 | 时长 | QPS | 服务端 `X-Server-Time-Ms` (P50/P95/P99) | 客户端 (P50/P95/P99) | 内存 |
+| :--- | ---: | ---: | ---: | :--- | :--- | :--- |
+| `memory`（冠军模式） | 64 | 8s | **`58,339.4`** (**291.7×**) | **`3µs / 4µs / 6µs`** | `865µs / 3.05ms / 4.94ms` | Arena `68 MB`, RSS **`381.5 MB`** |
+| `db`（零 Redis 单库） | 16 | 5s | **`10,700.3`** (**53.5×**) | `901µs / 1.998ms / 17.27ms` | `1.12ms / 2.29ms / 17.50ms` | Arena `68 MB`, Sys `225.2 MB` |
+
+### 双节点分布式验证（零 Redis，共享单 SQLite 库）
+
+* 600 页交替请求：`countErr=0, selfErr=0, pageDup=0, win3Dup=0, maxServerMs=3.183ms`
+* 20 并发同用户冲击：`errors=0`
+* 20,000 次展示时间分布：Tier 0 `3.004e-04` > Tier 1 `2.727e-05` > Tier 2 `2.819e-06` > Tier 3 `2.228e-07`（**1,348×**）
+* 跨节点实时同步：`id=1000001` 写入 Node 0 → Node 1 在 **144ms** 内可见

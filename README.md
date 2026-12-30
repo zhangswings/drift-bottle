@@ -5,21 +5,28 @@
 <p align="center">
   <a href="https://github.com/zhangswings/drift-bottle/actions/workflows/ci.yml"><img src="https://github.com/zhangswings/drift-bottle/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/PHP-5.3%20--%208.4-777bb4?logo=php&logoColor=white" alt="PHP 5.3 - 8.4" />
-  <img src="https://img.shields.io/badge/Extensions-Zero%20Required-10b981" alt="Zero Extensions" />
+  <img src="https://img.shields.io/badge/PHP%208.4-JIT%20%2B%20Preload-8b5cf6?logo=php&logoColor=white" alt="PHP 8.4 JIT" />
+  <img src="https://img.shields.io/badge/Go-1.24%20%7C%2058%2C339%20QPS-00add8?logo=go&logoColor=white" alt="Go 1.24" />
   <img src="https://img.shields.io/badge/Dataset-1M%20Rows%20Verified-0ea5e9" alt="1M Rows Verified" />
   <img src="https://img.shields.io/badge/License-MIT-f59e0b" alt="MIT License" />
 </p>
 
 <p align="center">
-  <strong>简体中文</strong> · <a href="./README.en.md">English</a> · <a href="./docs/PROBLEM.md">完整原题</a> · <a href="./docs/ARCHITECTURE.md">架构与证明</a> · <a href="./docs/BENCHMARK.md">百万数据压测报告</a>
+  <strong>简体中文</strong> · <a href="./README.en.md">English</a> · <a href="./php84/README.md">PHP 8.4 现代版</a> · <a href="./go/README.md">Go 1.24 极致版</a> · <a href="./docs/PROBLEM.md">完整原题</a> · <a href="./docs/ARCHITECTURE.md">架构与证明</a> · <a href="./docs/BENCHMARK.md">百万数据压测报告</a>
 </p>
 
 ---
 
 > **一道看似简单、实则直击高并发系统设计灵魂的经典面试/竞赛题**：
-> 给定 **4 核 4G** 虚拟机、**百万级漂流瓶**、**只有一个数据库**、还要**支持多服务器分布式部署** —— 更刺激的是，**只能用 PHP 5，不许装新东西**。
+> 给定 **4 核 4G** 虚拟机、**百万级漂流瓶**、**只有一个数据库**、还要**支持多服务器分布式部署**。
 >
-> 本仓库给出了完整的**破题思路 + 数学证明 + 零扩展 PHP 5.3–8.4 生产级实现 + 双节点验证 + 100 万条数据真实压测**，实测达 **9,129 QPS**（题目底线的 **45.6×**），服务端 P50 低至 **0.17 ms**。
+> 本仓库一次性给出 **三个技术时代的完整 Production 级实现**（共享同一套 DB Schema、86B 滚动窗口协议与 HTTP 接口），全部通过 **100 万条数据验证与 GitHub Actions CI**：
+>
+> | 版本 | 目录 | 特色 | 1M 数据实测最高 QPS | 服务端 P50 | 倍率 (vs 200) |
+> | :--- | :--- | :--- | ---: | ---: | ---: |
+> | **经典 PHP 5 版** | `/`（根目录） | PHP 5.3–8.4 零扩展、`BinStore` 384B 二进制缓存 | **9,128.9** | `0.26ms` | **45.6×** |
+> | **现代 PHP 8.4 版** | [`php84/`](./php84/README.md) | `PDO::connect`、属性钩子、非对称可见性、`Xoshiro256**`、256 分片哈希表、JIT+Preload | **7,748.8** (`file` 4w **+30%**) | `0.25ms` | **38.7×** |
+> | **极致 Go 1.24 版** | [`go/`](./go/README.md) | 零 GC 分块内存池、`atomic.Pointer`、Cache-Line 对齐分片、0 allocs/op 采样 | **`58,339.4`** (`db` 10,700) | **`3µs`** | **`291.7×`** |
 
 ---
 
@@ -126,7 +133,20 @@ flowchart TB
 
 > **透明说明**：本地无 PHP 5 二进制，压测运行于本机 **PHP 8.4.4 / PHP-FPM（OPcache 开启）+ 单 SQLite WAL 库（86 MB）**；仓库 [GitHub Actions CI](https://github.com/zhangswings/drift-bottle/actions/workflows/ci.yml) 会额外在真实 **PHP 5.6 / 7.4 / 8.4** 矩阵上跑通语法、兼容性检查与全部单元测试。
 
-### 1. PHP-FPM FastCGI 实测（1,000,000 条，每组 8s，0 错误）
+### 1. 三版核心压测一览（1,000,000 条真实数据，0 错误）
+
+| 版本与模式 | 硬件 / 运行时 | 并发 / Worker | QPS | 服务端 P50 / P95 / P99 | 内存 |
+| :--- | :--- | ---: | ---: | :--- | :--- |
+| **Go 1.24 `memory` 冠军** | Linux 4C AMD EPYC (`GOMAXPROCS=4`) | 64 conc | **`58,339.4`** (**291.7×**) | **`3µs / 4µs / 6µs`** | Arena `68 MB`, RSS **`381.5 MB`** |
+| **Go 1.24 `db` 零 Redis** | Linux 4C AMD EPYC (`GOMAXPROCS=4`) | 16 conc | **`10,700.3`** (**53.5×**) | `901µs / 1.998ms / 17.27ms` | Arena `68 MB`, Sys `225.2 MB` |
+| **Classic PHP `binfile + db`** | macOS 10C / PHP-FPM 8.4.4 | 16w / 32c | **9,128.9** (**45.6×**) | `0.26 / 3.99 / 20.41 ms` | RSS `141 MB` + Bin `366 MiB` |
+| **PHP 8.4 JIT `binfile + db`** | macOS 10C / PHP-FPM 8.4.4 + JIT | 16w / 32c | **7,748.8** (**38.7×**) | `0.35 / 4.24 / 20.55 ms` | RSS `141 MB` + Bin `366 MiB` |
+| **PHP 8.4 JIT `binfile + file`** | macOS 10C / PHP-FPM 8.4.4 + JIT | 4w / 16c | **4,920.9** (**+30.0%** vs 经典) | `0.36 / 0.99 / 1.85 ms` | RSS `36.8 MB` (**256 分片文件**) |
+| **Classic PHP `binfile + file`** | macOS 10C / PHP-FPM 8.4.4 | 4w / 16c | **3,785.1** (**18.9×**) | `0.46 / 1.31 / 3.14 ms` | 每用户 1 文件（10,000 文件） |
+
+> Go 微基准：`BenchmarkSample1M-4` **`493.9 ns/op`, `0 B/op`, `0 allocs/op`**；`BenchmarkHandlerBottlesMemory-4` **`6,393 ns/op`**。
+
+### 2. PHP 经典版 PHP-FPM FastCGI 明细（1,000,000 条，每组 8s，0 错误）
 
 | 场景 | 读 / 去重模式 | Worker | 并发 | QPS | 客户端 P50 / P95 / P99 | 服务端 P50 / P95 / P99 |
 | :--- | :--- | ---: | ---: | ---: | :--- | :--- |

@@ -9,6 +9,11 @@ All notable changes to this project will be documented in this file.
 - **Extreme Go Edition (`go/`)**: zero-GC lock-free chunked immutable arena (`atomic.Pointer[Snapshot]`, out-of-order `send_time` sorting, cold-chunk LRU fallback), zero-alloc stack `xorshift64*` sampler, cache-line-padded 256-shard `MemoryStore`, Redis Lua CAS store, zero-Redis single-DB CAS store, zero-alloc HTTP renderer (`sync.Pool` `*[]byte`), comprehensive `-race` tests & microbenchmarks, and multi-stage Dockerfile/Docker Compose.
 - Expanded `Makefile` (`lint-php84`, `test-php84`, `serve-php84`, `verify-php84`, `bench-php84`, `test-go`, `build-go`) and GitHub Actions CI (`php5-classic` 5.6/7.4/8.4, `php84-modern` 8.4, `go-extreme` 1.24 with real 1M-row dual-node verify & HTTP benchmarks).
 
+### Verified 1M-Row Benchmark Highlights
+- **Go 1.24 (`memory` champion, 4C AMD EPYC 7763)**: **58,339.4 QPS** (291.7× baseline), server P50 **3 µs**, RSS **381.5 MB**; `BenchmarkSample1M-4`: `493.9 ns/op, 0 allocs/op`.
+- **Go 1.24 (`db` zero-Redis, 4C)**: **10,700.3 QPS** (53.5× baseline), server P50 `901 µs`.
+- **Modern PHP 8.4 (OPcache Tracing JIT + Preload, PHP-FPM)**: `binfile + file` (4w) **4,920.9 QPS** (**+30.0%** over classic per-user files, capped at **256 shard files**), `binfile + db` (16w) **7,748.8 QPS**.
+
 ## [1.0.0] - 2026-12-30
 
 ### Added
